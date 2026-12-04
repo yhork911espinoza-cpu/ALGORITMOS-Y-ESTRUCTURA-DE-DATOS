@@ -1,0 +1,78 @@
+## 1. Descripción General
+
+Este proyecto implementa tres estructuras de datos arbóreas aplicadas a la gestión de una **estación de servicio (grifo)**:
+
+* **Árbol Binario (`ArbolSurtidoresBinario`):** representa la distribución de surtidores o puntos de atención mediante inserción por niveles, recorridos clásicos y eliminación manteniendo la estructura compacta.
+* **Árbol Binario de Búsqueda (`ArbolVentasABB`):** almacena despachos y ventas ordenados por `idVenta` para búsquedas rápidas y eliminación según la cantidad de hijos del nodo.
+* **Árbol AVL (`ArbolClientesAVL`):** indexa clientes y vehículos por `codigoCliente` conservando el equilibrio de alturas mediante rotaciones simples (`LL`, `RR`) y dobles (`LR`, `RL`) tras inserciones y eliminaciones.
+
+---
+
+## 2. Arquitectura y Clases
+
+Paquete principal: `com.grifo.arboles`
+
+| Clase | Rol en el sistema | Operaciones principales |
+| --- | --- | --- |
+| `ArbolSurtidoresBinario` | Árbol binario general de surtidores (`NodoSurtidor`) | `insertarPorNivel`, `buscar`, `eliminar`, `recorridoInorden`, `recorridoPreorden`, `recorridoPostorden`, `recorridoPorNiveles` |
+| `ArbolVentasABB` | Árbol binario de búsqueda de ventas (`NodoVenta`) | `insertar`, `buscar`, `eliminar` (0, 1 y 2 hijos), `imprimirInorden` |
+| `ArbolClientesAVL` | Árbol de búsqueda autobalanceado de clientes (`NodoCliente`) | `insertar`, `buscar`, `eliminar`, `rebalancear`, rotaciones derecha/izquierda, `imprimirInorden`, `imprimirPreorden` |
+| `Main` | Interfaz de consola y carga de datos de prueba | Menú interactivo, carga inicial y demostración de casos borde |
+
+---
+
+## 3. Detalle por Estructura y Complejidad
+
+### 3.1. Árbol Binario (`ArbolSurtidoresBinario`)
+
+* **Criterio de organización:** inserción por niveles (recorrido en amplitud con `Queue<NodoSurtidor>`) en el primer espacio libre de izquierda a derecha.
+* **Recorridos:**
+* `Inorden`: izquierda -> raíz -> derecha.
+* `Preorden`: raíz -> izquierda -> derecha.
+* `Postorden`: izquierda -> derecha -> raíz.
+* `Por niveles`: recorrido nivel por nivel usando una cola.
+
+
+* **Eliminación:** localiza el nodo objetivo y el último nodo del recorrido por niveles; copia los datos del último nodo sobre el objetivo y desvincula el último nodo.
+* **Complejidad temporal:** `O(n)` en inserción por niveles, búsqueda y eliminación (al no existir orden de búsqueda en un árbol binario general).
+
+### 3.2. Árbol Binario de Búsqueda (`ArbolVentasABB`)
+
+* **Regla de orden:** para cada `NodoVenta`, todos los nodos del subárbol izquierdo tienen `idVenta` menor y los del subárbol derecho tienen `idVenta` mayor.
+* **Eliminación (`eliminarRec`):**
+1. **Sin hijo izquierdo:** retorna `actual.der` (cubre nodo hoja o con solo hijo derecho).
+2. **Sin hijo derecho:** retorna `actual.izq`.
+3. **Dos hijos:** busca el menor nodo del subárbol derecho (**sucesor inorden** mediante `obtenerMinimo`), copia sus datos (`idVenta`, `montoSoles`, `galones`) al nodo actual y elimina recursivamente el sucesor.
+
+
+* **Complejidad temporal:** `O(h)`, donde `h` es la altura del árbol (`O(log n)` en un árbol equilibrado y `O(n)` en el peor caso degenerado).
+
+### 3.3. Árbol AVL (`ArbolClientesAVL`)
+
+* **Factor de balance:** `FB(n) = altura(n.izq) - altura(n.der)`. Un nodo está equilibrado cuando su factor de balance es `-1`, `0` o `1`.
+* **Rotaciones:**
+* **Rotación simple a la derecha (`rotarDerecha` / caso LL):** corrige exceso de peso en el subárbol izquierdo cuando el hijo izquierdo tiene `FB >= 0`.
+* **Rotación simple a la izquierda (`rotarIzquierda` / caso RR):** corrige exceso de peso en el subárbol derecho cuando el hijo derecho tiene `FB <= 0`.
+* **Rotación doble izquierda-derecha (LR):** cuando `FB > 1` y `FB(izq) < 0`, primero aplica `rotarIzquierda(nodo.izq)` y luego `rotarDerecha(nodo)`.
+* **Rotación doble derecha-izquierda (RL):** cuando `FB < -1` y `FB(der) > 0`, primero aplica `rotarDerecha(nodo.der)` y luego `rotarIzquierda(nodo)`.
+
+
+* **Rebalanceo en borrado:** `eliminarRec` invoca `rebalancear(actual)` al retroceder por la recursión, manteniendo la propiedad AVL tras eliminar hojas, nodos con un hijo o nodos con dos hijos.
+* **Complejidad temporal:** `O(log n)` garantizado en búsqueda, inserción y eliminación.
+
+---
+
+## 4. Guía Rápida para la Ejecución y Demostración
+
+1. **Compilación y ejecución desde la raíz del proyecto:**
+```bash
+javac -d out src/com/grifo/arboles/*.java
+java -cp out com.grifo.arboles.Main
+
+```
+
+
+2. **Casos recomendados para mostrar en vivo:**
+* **Opción 1 y 2 (Surtidores):** muestra los cuatro recorridos y elimina un surtidor intermedio para evidenciar el reemplazo por el último nodo del recorrido por niveles.
+* **Opción 3 (Ventas ABB):** elimina la raíz (`500`, que tiene dos hijos: `300` y `700`) y verifica con el recorrido inorden que los demás elementos conservan el orden ascendente.
+* **Opción 4 (Clientes AVL):** observa el recorrido `Preorden` antes y después de insertar un nuevo código que rompa el equilibrio; la estructura rota automáticamente y conserva alturas compactas.
